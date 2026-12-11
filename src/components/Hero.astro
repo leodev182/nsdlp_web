@@ -1,39 +1,95 @@
 ---
-const timesBar = [
-  { label: 'LUNES A SÁBADO',  value: '19:30 y 20:00 hrs' },
-  { label: 'DOMINGO',         value: '10:30 · 12:00 · 20:00 hrs' },
-  { label: 'DIRECCIÓN',       value: 'Av. Echeñique 4243, Ñuñoa' },
-  { label: 'CONTACTO',        value: '+56 2 2225 7817' },
-];
+// Hero de la portada: contenido editable desde el admin (decisión 0005), diseño fijo.
+// Si el backend no responde, se usa el contenido de respaldo de abajo.
+import { getFirst } from '@/lib/pocketbase';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface InfoItem { label: string; value: string }
+interface HeroContent {
+  image_public_id: string;
+  image_alt: string;
+  location_tag: string;
+  title: string;
+  subtitle: string;
+  cta_primary_label: string;
+  cta_primary_href: string;
+  cta_secondary_label: string;
+  cta_secondary_href: string;
+  info_bar: InfoItem[] | null;
+}
+
+const fallback: HeroContent = {
+  image_public_id: '',
+  image_alt: '',
+  location_tag: 'ÑUÑOA · REGIÓN METROPOLITANA · CHILE',
+  title: 'Bienvenidos a\nNuestra Señora de la Paz',
+  subtitle: 'Bienvenidos a nuestra comunidad de fe.\nUnidos en la oración y el servicio.',
+  cta_primary_label: 'Ver Calendario',
+  cta_primary_href: '#horarios',
+  cta_secondary_label: 'Nuestra Parroquia',
+  cta_secondary_href: '#parroquia',
+  info_bar: [
+    { label: 'LUNES A SÁBADO', value: '19:30 y 20:00 hrs' },
+    { label: 'DOMINGO',        value: '10:30 · 12:00 · 20:00 hrs' },
+    { label: 'DIRECCIÓN',      value: 'Av. Echeñique 4243, Ñuñoa' },
+    { label: 'CONTACTO',       value: '+56 2 2225 7817' },
+  ],
+};
+
+const hero: HeroContent = (await getFirst<HeroContent>('hero')) ?? fallback;
+const lines = (text: string) => (text ?? '').split('\n');
+const infoBar = (hero.info_bar ?? []).filter((i) => i.label || i.value);
+
+// Fondo: imagen de Cloudinary optimizada (o la imagen local por defecto).
+const bg = hero.image_public_id
+  ? (w: number) => cloudinaryUrl(hero.image_public_id, { width: w, crop: 'fill', quality: 'auto', format: 'auto' })
+  : null;
+const bgStyle = bg
+  ? `--hero-bg: url('${bg(1920)}'); --hero-bg-mobile: url('${bg(900)}');`
+  : '';
 ---
 
-<section class="hero" id="inicio" aria-label="Bienvenidos">
-  <div class="hero__bg" aria-hidden="true"></div>
+<section class="hero" id="inicio" aria-label="Bienvenidos" style={bgStyle}>
+  <div class="hero__bg" role={hero.image_alt ? 'img' : undefined} aria-label={hero.image_alt || undefined} aria-hidden={hero.image_alt ? undefined : 'true'}></div>
   <div class="hero__overlay" aria-hidden="true"></div>
 
   <div class="container hero__content">
-    <p class="hero__location">ÑUÑOA · REGIÓN METROPOLITANA · CHILE</p>
-    <h1 class="hero__title">Bienvenidos a<br>Nuestra Señora de la Paz</h1>
-    <p class="hero__subtitle">Bienvenidos a nuestra comunidad de fe.<br>Unidos en la oración y el servicio.</p>
-    <div class="hero__actions">
-      <a href="#horarios" class="hero__btn hero__btn--primary">Ver Calendario</a>
-      <a href="#parroquia" class="hero__btn hero__btn--secondary">Nuestra Parroquia</a>
-    </div>
+    {hero.location_tag && <p class="hero__location">{hero.location_tag}</p>}
+    <h1 class="hero__title">
+      {lines(hero.title).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+    </h1>
+    {hero.subtitle && (
+      <p class="hero__subtitle">
+        {lines(hero.subtitle).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+      </p>
+    )}
+    {(hero.cta_primary_label || hero.cta_secondary_label) && (
+      <div class="hero__actions">
+        {hero.cta_primary_label && (
+          <a href={hero.cta_primary_href || '#'} class="hero__btn hero__btn--primary">{hero.cta_primary_label}</a>
+        )}
+        {hero.cta_secondary_label && (
+          <a href={hero.cta_secondary_href || '#'} class="hero__btn hero__btn--secondary">{hero.cta_secondary_label}</a>
+        )}
+      </div>
+    )}
   </div>
 
-  <div class="hero__timesbar" role="complementary" aria-label="Datos de contacto rápido">
-    <div class="container hero__timesbar-inner">
-      {timesBar.map((cell, i) => (
-        <>
-          <div class="hero__cell">
-            <span class="hero__cell-label">{cell.label}</span>
-            <span class="hero__cell-value">{cell.value}</span>
-          </div>
-          {i < timesBar.length - 1 && <div class="hero__cell-sep" aria-hidden="true" />}
-        </>
-      ))}
+  {infoBar.length > 0 && (
+    <div class="hero__timesbar" role="complementary" aria-label="Franja de información">
+      <div class="container hero__timesbar-inner">
+        {infoBar.map((cell, i) => (
+          <>
+            <div class="hero__cell">
+              <span class="hero__cell-label">{cell.label}</span>
+              <span class="hero__cell-value">{cell.value}</span>
+            </div>
+            {i < infoBar.length - 1 && <div class="hero__cell-sep" aria-hidden="true" />}
+          </>
+        ))}
+      </div>
     </div>
-  </div>
+  )}
 </section>
 
 <style>
@@ -47,7 +103,7 @@ const timesBar = [
     position: absolute;
     inset: 0;
     bottom: 72px; /* height of timesbar */
-    background: url('/images/hero.jpg') center/cover no-repeat;
+    background: var(--hero-bg, url('/images/hero.jpg')) center/cover no-repeat;
   }
 
   .hero__overlay {
@@ -171,6 +227,8 @@ const timesBar = [
   @media (max-width: 640px) {
     .hero__bg,
     .hero__overlay { bottom: 0; position: absolute; }
+
+    .hero__bg { background-image: var(--hero-bg-mobile, var(--hero-bg, url('/images/hero.jpg'))); }
 
     .hero__timesbar-inner {
       flex-direction: column;
