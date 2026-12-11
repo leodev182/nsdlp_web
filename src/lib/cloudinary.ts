@@ -1,4 +1,5 @@
-const cloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME;
+// Público: va en todas las URLs de imágenes.
+const cloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'drclnzrwl';
 
 interface CloudinaryOptions {
   width?: number;
