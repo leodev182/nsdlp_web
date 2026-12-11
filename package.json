@@ -9,9 +9,8 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^6.1.6",
-    "@supabase/supabase-js": "^2.45.0",
-    "@astrojs/node": "^10.0.0"
+    "@astrojs/vercel": "^12.0.1",
+    "astro": "^6.1.6"
   },
   "devDependencies": {
     "typescript": "^5.5.0"
