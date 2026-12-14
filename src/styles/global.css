@@ -11,6 +11,8 @@
 /* ─── Base ─── */
 html {
   scroll-behavior: smooth;
+  /* El menú fijo no tapa el destino de los enlaces internos. */
+  scroll-padding-top: 73px;
 }
 
 body {
