@@ -1,33 +1,54 @@
 // Lecturas de la misa de hoy, guardadas por el backend (colección `daily_readings`).
 import { getWhere } from '@/lib/pocketbase';
+import { liturgicalSeason } from '@/lib/liturgical-season';
 
-interface Reading { title: string; citation: string; summary: string; text: string[] }
+interface Reading {
+  title: string;
+  citation: string;
+  summary: string;
+  text: string[];
+  /** Otra lectura a elección para el mismo día. */
+  alternative?: Reading;
+}
 interface Psalm { citation: string; response: string; text: string[] }
 
 interface DailyReadings {
   status: 'ok' | 'link';
   source_url: string;
+  /** Vacíos si la fuente no los indica. */
+  celebration?: string;
+  color?: string;
   first_reading: Reading;
   psalm: Psalm;
   second_reading: Reading | null;
   gospel: Reading;
 }
 
-export interface ReadingPart {
-  /** Ancla dentro de la página. */
-  id: 'primera-lectura' | 'salmo' | 'segunda-lectura' | 'evangelio';
-  label: string;
+export interface ReadingText {
   /** Lema de la lectura o respuesta del salmo. */
   lead: string;
   title: string;
   citation: string;
   text: string[];
+}
+
+export interface ReadingPart extends ReadingText {
+  /** Ancla dentro de la página. */
+  id: 'primera-lectura' | 'salmo' | 'segunda-lectura' | 'evangelio';
+  label: string;
+  alternative?: ReadingText;
   /** Cierre de la lectura; el salmo no lleva. */
   closing?: string;
 }
 
 export interface TodayReadings {
   dateLabel: string;
+  /** Tiempo litúrgico: "Tiempo de Adviento". */
+  season: string;
+  /** Celebración del día, o ''. */
+  celebration: string;
+  /** Color litúrgico en minúsculas, o ''. */
+  color: string;
   sourceUrl: string;
   /** Vacío si hoy no hay lecturas guardadas con certeza: se muestra solo el enlace a la fuente. */
   parts: ReadingPart[];
@@ -44,13 +65,20 @@ export async function getTodayReadings(now = new Date()): Promise<TodayReadings>
 
   return {
     dateLabel,
+    season: liturgicalSeason(date),
+    celebration: day?.celebration ?? '',
+    color: day?.color ?? '',
     sourceUrl: day?.source_url ?? SOURCE_TODAY,
     parts: day?.status === 'ok' ? toParts(day) : [],
   };
 }
 
 function toParts({ first_reading, psalm, second_reading, gospel }: DailyReadings): ReadingPart[] {
-  const common = ({ summary: lead, title, citation, text }: Reading) => ({ lead, title, citation, text });
+  const content = ({ summary: lead, title, citation, text }: Reading): ReadingText => ({ lead, title, citation, text });
+  const common = (reading: Reading) => ({
+    ...content(reading),
+    alternative: reading.alternative && content(reading.alternative),
+  });
   // A veces el salmo es un cántico y su cita ya trae el libro ("Lc 1, 46-50").
   const psalmTitle = /^\d+\s*,/.test(psalm.citation) ? 'Salmo' : 'Cántico';
 
