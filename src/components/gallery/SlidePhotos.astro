@@ -1,0 +1,71 @@
+---
+// Carrusel: una foto a la vez. Se desliza con el dedo o con los botones; sin movimiento automático.
+import type { Photo } from '@/lib/gallery';
+import GalleryPhoto from './GalleryPhoto.astro';
+
+interface Props { photos: Photo[] }
+const { photos } = Astro.props;
+const total = photos.length;
+---
+
+<div class="slides" data-carousel>
+  <ul class="slides__track">
+    {photos.map((photo, i) => (
+      <li><GalleryPhoto photo={photo} width={1600} height={900} sizes="(min-width: 1200px) 1152px, 100vw" position={`${i + 1} de ${total}`} /></li>
+    ))}
+  </ul>
+  {total > 1 && (
+    <div class="slides__nav">
+      <button type="button" data-step="-1">Anterior</button>
+      <span data-count aria-live="polite">1 de {total}</span>
+      <button type="button" data-step="1">Siguiente</button>
+    </div>
+  )}
+</div>
+
+<script>
+  import '@/scripts/carousel';
+</script>
+
+<style>
+  .slides { background: var(--lead-color); padding: var(--lead); }
+
+  .slides__track {
+    list-style: none;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .slides__track::-webkit-scrollbar { display: none; }
+  .slides__track li { flex: 0 0 100%; aspect-ratio: 16 / 9; scroll-snap-align: start; scroll-snap-stop: always; }
+
+  .slides__nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: var(--lead);
+    margin-top: var(--lead);
+    color: var(--c-white);
+    font: 500 var(--text-base) var(--font-body);
+  }
+
+  .slides__nav span { align-self: center; white-space: nowrap; }
+
+  .slides__nav button {
+    flex: 0 1 11rem;
+    min-width: 0;
+    min-height: 56px;
+    padding-inline: var(--space-2);
+    border: 0;
+    background: #1b4f98;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .slides__nav button:hover { background: #2463b4; }
+  .slides__nav button:focus-visible { outline: 4px solid #ffc61a; outline-offset: -4px; }
+</style>

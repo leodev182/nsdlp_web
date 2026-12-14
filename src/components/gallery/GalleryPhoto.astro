@@ -7,15 +7,17 @@ interface Props {
   photo: Photo;
   width: number;
   height: number;
+  /** Muestra la foto completa, sin recortar. */
+  whole?: boolean;
   /** Ancho que ocupa en pantalla, para que el navegador baje el tamaño justo. */
   sizes: string;
   position: string;
 }
-const { photo, width, height, sizes, position } = Astro.props;
+const { photo, width, height, whole = false, sizes, position } = Astro.props;
 
 const url = (w: number) =>
-  cloudinaryUrl(photo.image, { width: w, height: Math.round((w * height) / width), crop: 'fill', gravity: 'auto', quality: 'auto', format: 'auto' });
-const widths = [400, 800, 1200, 1600].filter((w) => w < width).concat(width);
+  cloudinaryUrl(photo.image, { width: w, height: Math.round((w * height) / width), ...(whole ? { crop: 'limit' } : { crop: 'fill', gravity: 'auto' }), quality: 'auto', format: 'auto' });
+const widths = [400, 800, 1200, 1600, 2000].filter((w) => w < width).concat(width);
 ---
 
 <a
@@ -23,6 +25,7 @@ const widths = [400, 800, 1200, 1600].filter((w) => w < width).concat(width);
   href={cloudinaryUrl(photo.image, { width: 2000, height: 2000, crop: 'limit', quality: 'auto', format: 'auto' })}
   data-photo
   data-alt={photo.alt}
+  data-caption={photo.text || photo.alt}
   aria-label={`Agrandar ${photo.alt ? `foto: ${photo.alt}` : `la foto ${position}`}`}
 >
   <img

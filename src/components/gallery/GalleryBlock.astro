@@ -1,70 +1,48 @@
 ---
-// Una sección de la Galería: título, subtítulo y sus fotos armadas como un vitral.
+// Una sección de la Galería: título, subtítulo y sus fotos. Cada tipo arma las fotos a su manera;
+// todos comparten el marco oscuro, como el plomo de un vitral.
 import type { GallerySection } from '@/lib/gallery';
+import AlbumPhotos from './AlbumPhotos.astro';
+import ComparePhotos from './ComparePhotos.astro';
 import GalleryPhoto from './GalleryPhoto.astro';
-import GlassFiller from './GlassFiller.astro';
+import GridPhotos from './GridPhotos.astro';
+import SlidePhotos from './SlidePhotos.astro';
+import StoryPhotos from './StoryPhotos.astro';
+import WallPhotos from './WallPhotos.astro';
 
 interface Props { section: GallerySection }
-const { type, title, subtitle, photos, layout, id } = Astro.props.section;
-const { columns } = layout;
-const isMosaic = type === 'galeria_mosaico';
-const total = photos.length;
-
-// La foto grande del mosaico ocupa cuatro lugares en computador y la fila completa en celular.
-const missing = (cols: number, cells: number) => (cols - (cells % cols)) % cols;
-const fill = {
-  desktop: columns ? missing(columns, total + (isMosaic ? 3 : 0)) : 0,
-  mobile: missing(2, total + (isMosaic ? 1 : 0)),
-};
-
-const size = (i: number) => (isMosaic && i > 0 ? { width: 800, height: 600 } : { width: layout.width, height: layout.height });
-const sizes = (i: number) => {
-  if (!columns) return '(min-width: 1200px) 1152px, 100vw';
-  if (isMosaic && i === 0) return '(min-width: 1200px) 576px, (min-width: 769px) 50vw, 100vw';
-  return `(min-width: 1200px) ${Math.round(1152 / columns)}px, (min-width: 769px) ${Math.round(100 / columns)}vw, 50vw`;
-};
+const { type, title, subtitle, photos, id } = Astro.props.section;
+const isPanorama = type === 'galeria_panoramica';
 ---
 
 <section class="show" aria-labelledby={`titulo-${id}`} data-show>
-  <header class="show__header">
+  <header class="show__header container">
     <h2 id={`titulo-${id}`}>{title}</h2>
     {subtitle && <p>{subtitle}</p>}
   </header>
 
-  {columns ? (
-    <ul class:list={['panes', isMosaic && 'panes--mosaic']} style={`--columns:${columns}`}>
-      {photos.map((photo, i) => (
-        <li><GalleryPhoto photo={photo} {...size(i)} sizes={sizes(i)} position={`${i + 1} de ${total}`} /></li>
-      ))}
-      {(fill.desktop > 0 || fill.mobile > 0) && <GlassFiller {...fill} />}
-    </ul>
+  {isPanorama ? (
+    <div class="panorama"><GalleryPhoto photo={photos[0]} width={2400} height={1000} sizes="100vw" position="1 de 1" /></div>
   ) : (
-    <div class="slides" data-carousel>
-      {/* Se desliza con el dedo o con los botones; sin movimiento automático. */}
-      <ul class="slides__track">
-        {photos.map((photo, i) => (
-          <li><GalleryPhoto photo={photo} {...size(i)} sizes={sizes(i)} position={`${i + 1} de ${total}`} /></li>
-        ))}
-      </ul>
-      {total > 1 && (
-        <div class="slides__nav">
-          <button type="button" data-step="-1">Anterior</button>
-          <span data-count aria-live="polite">1 de {total}</span>
-          <button type="button" data-step="1">Siguiente</button>
-        </div>
-      )}
+    <div class="container">
+      {type === 'galeria_carrusel' && <SlidePhotos photos={photos} />}
+      {type === 'galeria_cuadricula' && <GridPhotos photos={photos} width={1200} height={900} columns={3} />}
+      {type === 'galeria_cuadrada' && <GridPhotos photos={photos} width={1080} height={1080} columns={4} />}
+      {type === 'galeria_retratos' && <GridPhotos photos={photos} width={900} height={1200} columns={4} />}
+      {type === 'galeria_mosaico' && <GridPhotos photos={photos} width={1600} height={1200} columns={4} mosaic />}
+      {type === 'galeria_muro' && <WallPhotos photos={photos} />}
+      {type === 'galeria_album' && <AlbumPhotos photos={photos} />}
+      {type === 'galeria_relato' && <StoryPhotos photos={photos} />}
+      {type === 'galeria_antes_despues' && <ComparePhotos photos={photos} />}
     </div>
   )}
 </section>
 
-<script>
-  import '@/scripts/carousel';
-</script>
-
 <style>
   .show { --lead: 7px; --lead-color: #0a1a33; }
 
-  .show__header { max-width: 40rem; margin-bottom: var(--space-8); }
+  .show__header { margin-bottom: var(--space-8); }
+  .show__header > * { max-width: 40rem; }
 
   .show__header h2 {
     font-size: clamp(2rem, 3.6vw, 3rem);
@@ -83,62 +61,11 @@ const sizes = (i: number) => {
     text-wrap: pretty;
   }
 
-  .panes,
-  .slides__track { list-style: none; padding: 0; background: var(--lead-color); }
-
-  .panes {
-    display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    gap: var(--lead);
-    padding: var(--lead);
-  }
-
-  .panes--mosaic > li:first-child { grid-area: span 2 / span 2; }
-
-  .slides { background: var(--lead-color); padding: var(--lead); }
-
-  .slides__track {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .slides__track::-webkit-scrollbar { display: none; }
-  .slides__track li { flex: 0 0 100%; aspect-ratio: 16 / 9; scroll-snap-align: start; scroll-snap-stop: always; }
-
-  .slides__nav {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: var(--lead);
-    margin-top: var(--lead);
-    color: var(--c-white);
-    font: 500 var(--text-base) var(--font-body);
-  }
-
-  .slides__nav span { align-self: center; white-space: nowrap; }
-
-  .slides__nav button {
-    flex: 0 1 11rem;
-    min-width: 0;
-    min-height: 56px;
-    padding-inline: var(--space-2);
-    border: 0;
-    background: #1b4f98;
-    color: inherit;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .slides__nav button:hover { background: #2463b4; }
-  .slides__nav button:focus-visible { outline: 4px solid #ffc61a; outline-offset: -4px; }
+  .panorama { border-block: var(--lead) solid var(--lead-color); }
 
   @media (max-width: 768px) {
     .show { --lead: 5px; }
     .show__header { margin-bottom: var(--space-6); }
     .show__header p { font-size: 1.25rem; }
-    .panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>

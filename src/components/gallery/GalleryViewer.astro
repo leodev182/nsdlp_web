@@ -28,7 +28,7 @@
     img.removeAttribute('src');
     img.src = href;
     img.alt = dataset.alt || `Foto ${index + 1} de ${photos.length}`;
-    caption.textContent = dataset.alt ?? '';
+    caption.textContent = dataset.caption ?? '';
   };
 
   document.querySelectorAll<HTMLElement>('[data-show]').forEach((section) => {

@@ -1,0 +1,45 @@
+---
+// Relato: foto grande y su texto al lado, alternando el lado en cada paso.
+import type { Photo } from '@/lib/gallery';
+import GalleryPhoto from './GalleryPhoto.astro';
+
+interface Props { photos: Photo[] }
+const { photos } = Astro.props;
+---
+
+<ol class="story">
+  {photos.map((photo, i) => (
+    <li>
+      <GalleryPhoto photo={photo} width={1200} height={900} sizes="(min-width: 1200px) 690px, (min-width: 769px) 60vw, 100vw" position={`${i + 1} de ${photos.length}`} />
+      <div class:list={['story__text', !photo.text && 'story__text--empty']}>{photo.text && <p>{photo.text}</p>}</div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .story { list-style: none; display: grid; gap: var(--lead); padding: var(--lead); background: var(--lead-color); }
+
+  .story li { display: grid; grid-template-columns: 3fr 2fr; gap: var(--lead); }
+  .story li:nth-child(even) { grid-template-columns: 2fr 3fr; }
+  .story li:nth-child(even) .story__text { order: -1; }
+
+  .story__text {
+    display: flex;
+    align-items: center;
+    padding: clamp(1.5rem, 3.5vw, 3.5rem);
+    background: #15407e;
+    color: var(--c-white);
+  }
+
+  .story li:nth-child(3n + 2) .story__text { background: #ffc61a; color: #0f2f60; }
+  .story li:nth-child(3n) .story__text { background: #0f2f60; }
+
+  .story p { font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
+
+  @media (max-width: 768px) {
+    .story li,
+    .story li:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
+    .story li:nth-child(even) .story__text { order: 0; }
+    .story__text--empty { display: none; }
+  }
+</style>

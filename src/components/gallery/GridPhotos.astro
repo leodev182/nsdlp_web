@@ -1,0 +1,55 @@
+---
+// Cuadrícula, Cuadrada, Retratos y Mosaico: fotos recortadas a la misma forma, en columnas.
+import type { Photo } from '@/lib/gallery';
+import GalleryPhoto from './GalleryPhoto.astro';
+import GlassFiller from './GlassFiller.astro';
+
+interface Props {
+  photos: Photo[];
+  width: number;
+  height: number;
+  /** Columnas en computador; en el celular son siempre dos. */
+  columns: number;
+  /** La primera foto es grande: dos columnas y dos filas. */
+  mosaic?: boolean;
+}
+const { photos, width, height, columns, mosaic = false } = Astro.props;
+
+// La foto grande ocupa cuatro lugares en computador y la fila completa en celular.
+const missing = (cols: number, cells: number) => (cols - (cells % cols)) % cols;
+const fill = {
+  desktop: missing(columns, photos.length + (mosaic ? 3 : 0)),
+  mobile: missing(2, photos.length + (mosaic ? 1 : 0)),
+};
+
+const isBig = (i: number) => mosaic && i === 0;
+const size = (i: number) => (mosaic && !isBig(i) ? { width: width / 2, height: height / 2 } : { width, height });
+const sizes = (i: number) =>
+  isBig(i)
+    ? '(min-width: 1200px) 576px, (min-width: 769px) 50vw, 100vw'
+    : `(min-width: 1200px) ${Math.round(1152 / columns)}px, (min-width: 769px) ${Math.round(100 / columns)}vw, 50vw`;
+---
+
+<ul class:list={['panes', mosaic && 'panes--mosaic']} style={`--columns:${columns}`}>
+  {photos.map((photo, i) => (
+    <li><GalleryPhoto photo={photo} {...size(i)} sizes={sizes(i)} position={`${i + 1} de ${photos.length}`} /></li>
+  ))}
+  {(fill.desktop > 0 || fill.mobile > 0) && <GlassFiller {...fill} />}
+</ul>
+
+<style>
+  .panes {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--lead);
+    padding: var(--lead);
+    background: var(--lead-color);
+  }
+
+  .panes--mosaic > li:first-child { grid-area: span 2 / span 2; }
+
+  @media (max-width: 768px) {
+    .panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

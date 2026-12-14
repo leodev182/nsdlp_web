@@ -1,0 +1,61 @@
+---
+// Álbum: fotos puestas con esquineros sobre una hoja azul, con su texto escrito debajo.
+import type { Photo } from '@/lib/gallery';
+import GalleryPhoto from './GalleryPhoto.astro';
+
+interface Props { photos: Photo[] }
+const { photos } = Astro.props;
+---
+
+<ul class="album">
+  {photos.map((photo, i) => (
+    <li>
+      <div class="album__photo">
+        <GalleryPhoto photo={photo} width={1000} height={1000} sizes="(min-width: 1200px) 320px, (min-width: 769px) 30vw, 45vw" position={`${i + 1} de ${photos.length}`} />
+      </div>
+      {photo.text && <p>{photo.text}</p>}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .album {
+    --gap: clamp(1.75rem, 4vw, 3.5rem);
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gap);
+    padding: clamp(1.25rem, 4vw, 3.5rem);
+    border: var(--lead) solid var(--lead-color);
+    background: #15407e;
+    color: var(--c-white);
+  }
+
+  .album li { width: calc((100% - 2 * var(--gap)) / 3 - 1px); }
+
+  .album__photo { position: relative; }
+
+  /* Esquineros: un triángulo dorado en cada punta. */
+  .album__photo::after {
+    --corner: clamp(18px, 2.6vw, 34px);
+    content: '';
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, #ffc61a 50%, transparent 50%) 0 0,
+      linear-gradient(225deg, #ffc61a 50%, transparent 50%) 100% 0,
+      linear-gradient(45deg, #ffc61a 50%, transparent 50%) 0 100%,
+      linear-gradient(315deg, #ffc61a 50%, transparent 50%) 100% 100%;
+    background-size: var(--corner) var(--corner);
+    background-repeat: no-repeat;
+  }
+
+  .album p { margin-top: var(--space-4); font-size: 1.25rem; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+
+  @media (max-width: 768px) {
+    .album li { width: calc((100% - var(--gap)) / 2 - 1px); }
+    .album p { font-size: 1.125rem; }
+  }
+</style>

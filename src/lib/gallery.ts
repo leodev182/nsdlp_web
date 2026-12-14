@@ -1,26 +1,13 @@
 // Página Galería: secciones de fotos creadas en el admin (colección `sections`, página `galeria`).
-import { getOrdered, getWhere } from '@/lib/pocketbase';
-
-export interface GalleryLayout {
-  /** Medidas del recorte, en píxeles. */
-  width: number;
-  height: number;
-  /** Columnas en computador; en el celular son siempre dos. El carrusel no lleva. */
-  columns?: number;
-}
-
-const LAYOUTS: Record<string, GalleryLayout> = {
-  galeria_carrusel: { width: 1600, height: 900 },
-  galeria_cuadricula: { width: 1200, height: 900, columns: 3 },
-  galeria_cuadrada: { width: 1080, height: 1080, columns: 4 },
-  // La primera foto ocupa dos columnas y dos filas.
-  galeria_mosaico: { width: 1600, height: 1200, columns: 4 },
-  galeria_retratos: { width: 900, height: 1200, columns: 4 },
-};
+import { getOrdered } from '@/lib/pocketbase';
 
 export interface Photo {
   image: string;
   alt: string;
+  /** Solo en Álbum y Relato. */
+  text: string;
+  /** Ancho dividido por alto de la foto original. */
+  ratio: number;
 }
 
 export interface GallerySection {
@@ -29,24 +16,32 @@ export interface GallerySection {
   title: string;
   subtitle: string;
   photos: Photo[];
-  layout: GalleryLayout;
 }
 
-const FILTER = "page.slug='galeria'";
+type Raw = Record<string, unknown> | null;
+
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-/** Secciones publicadas, en orden. Se omiten las de tipo desconocido y las que no tienen fotos. */
-export async function getGallery(): Promise<GallerySection[]> {
-  const records = await getOrdered<{ id: string; type: string; content: Record<string, unknown> | null }>('sections', FILTER);
-  return records.flatMap(({ id, type, content }) => {
-    const layout = LAYOUTS[type];
-    const items = Array.isArray(content?.items) ? content.items : [];
-    const photos = items.map((i) => ({ image: str(i?.image), alt: str(i?.alt) })).filter((p) => p.image);
-    if (!layout || !photos.length) return [];
-    return [{ id, type, title: str(content?.title), subtitle: str(content?.subtitle), photos, layout }];
-  });
+function parsePhoto(raw: Raw): Photo {
+  const ratio = Number(raw?.width) / Number(raw?.height);
+  return {
+    image: str(raw?.image),
+    alt: str(raw?.alt),
+    text: str(raw?.text),
+    ratio: Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3,
+  };
 }
 
-export async function hasGallery(): Promise<boolean> {
-  return (await getWhere('sections', FILTER)) !== null;
+/** Secciones publicadas, en orden y sin las que no tienen fotos. */
+export async function getGallery(): Promise<GallerySection[]> {
+  const records = await getOrdered<{ id: string; type: string; content: Raw }>('sections', "page.slug='galeria'");
+  return records
+    .map(({ id, type, content }) => ({
+      id,
+      type,
+      title: str(content?.title),
+      subtitle: str(content?.subtitle),
+      photos: (Array.isArray(content?.items) ? content.items : []).map(parsePhoto).filter((p: Photo) => p.image),
+    }))
+    .filter((s) => s.photos.length > 0);
 }

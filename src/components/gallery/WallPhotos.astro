@@ -1,0 +1,41 @@
+---
+// Muro: cada foto conserva su forma. En una fila todas crecen según su proporción, así quedan del
+// mismo alto sin recortar ninguna; un vidrio de color completa la última fila.
+import type { Photo } from '@/lib/gallery';
+import GalleryPhoto from './GalleryPhoto.astro';
+
+interface Props { photos: Photo[] }
+const { photos } = Astro.props;
+---
+
+<ul class="wall">
+  {photos.map((photo, i) => (
+    <li style={`--r:${photo.ratio.toFixed(4)}`}>
+      <GalleryPhoto photo={photo} width={1200} height={Math.round(1200 / photo.ratio)} whole sizes="(min-width: 769px) 45vw, 90vw" position={`${i + 1} de ${photos.length}`} />
+    </li>
+  ))}
+  <li class="wall__rest" aria-hidden="true"></li>
+</ul>
+
+<style>
+  .wall {
+    --row: 270px;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lead);
+    padding: var(--lead);
+    background: var(--lead-color);
+  }
+
+  /* ×100: si en una fila las proporciones suman menos de 1, flex no la llenaría. */
+  .wall li { flex: calc(var(--r) * 100) 1 calc(var(--r) * var(--row)); aspect-ratio: var(--r); min-width: 0; }
+
+  .wall .wall__rest {
+    flex: 100000 1 0;
+    aspect-ratio: auto;
+    background: linear-gradient(174deg, #15407e 30%, #0a1a33 30% calc(30% + 4px), #ffc61a calc(30% + 4px) 68%, #0a1a33 68% calc(68% + 4px), #2f7fe0 calc(68% + 4px));
+  }
+
+  @media (max-width: 768px) { .wall { --row: 105px; } }
+</style>

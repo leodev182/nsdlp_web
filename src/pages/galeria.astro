@@ -21,9 +21,9 @@ const sections = await getGallery();
   <main class="gallery-page">
     <div class="container">
       <h1>Galería</h1>
-      {sections.map((section) => <GalleryBlock section={section} />)}
       {sections.length === 0 && <p class="gallery-page__empty">Todavía no hay fotos publicadas. Vuelve pronto.</p>}
     </div>
+    {sections.map((section) => <GalleryBlock section={section} />)}
   </main>
   {sections.length > 0 && <GalleryViewer />}
   <Footer />

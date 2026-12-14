@@ -1,0 +1,95 @@
+---
+// Antes y después: dos fotos encimadas; la barra se arrastra con el dedo, el mouse o las flechas.
+import type { Photo } from '@/lib/gallery';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props { photos: Photo[] }
+const [before, after] = Astro.props.photos;
+
+// Recorte al centro, sin buscar caras: las dos fotos deben calzar.
+const url = (photo: Photo, width: number) =>
+  cloudinaryUrl(photo.image, { width, height: width * 0.625, crop: 'fill', quality: 'auto', format: 'auto' });
+const image = (photo: Photo, name: string) => ({
+  src: url(photo, 1600),
+  srcset: [480, 960, 1600].map((w) => `${url(photo, w)} ${w}w`).join(', '),
+  sizes: '(min-width: 1200px) 1152px, 100vw',
+  alt: photo.alt ? `${name}: ${photo.alt}` : name,
+  width: 1600,
+  height: 1000,
+  loading: 'lazy' as const,
+});
+---
+
+{after && (
+  <div class="compare" data-compare>
+    <img {...image(after, 'Después')} />
+    <img class="compare__before" {...image(before, 'Antes')} />
+    <span class="compare__tag">Antes</span>
+    <span class="compare__tag compare__tag--after">Después</span>
+    <div class="compare__bar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg></div>
+    <input type="range" min="0" max="100" value="50" aria-label="Mover la barra para comparar antes y después" />
+  </div>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((root) => {
+    const range = root.querySelector('input')!;
+    const update = () => root.style.setProperty('--at', `${range.value}%`);
+    range.addEventListener('input', update);
+    // El navegador puede recordar la posición al volver a la página.
+    update();
+  });
+</script>
+
+<style>
+  .compare {
+    --at: 50%;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border: var(--lead) solid var(--lead-color);
+    background: #123769;
+  }
+
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .compare__before { clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+
+  .compare__tag {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: var(--space-2) var(--space-4);
+    background: #0f2f60;
+    color: var(--c-white);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .compare__tag--after { left: auto; right: 0; background: #ffc61a; color: #0f2f60; }
+
+  .compare__bar {
+    position: absolute;
+    inset: 0 auto 0 var(--at);
+    width: var(--lead);
+    margin-left: calc(var(--lead) / -2);
+    background: var(--lead-color);
+  }
+
+  .compare__bar svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56px;
+    padding: 12px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #ffc61a;
+    fill: none;
+    stroke: #0f2f60;
+    stroke-width: 2.5;
+  }
+
+  /* El control ocupa toda la foto, invisible: se puede arrastrar desde cualquier parte. */
+  .compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .compare:has(input:focus-visible) .compare__bar svg { outline: 4px solid var(--c-white); }
+</style>
