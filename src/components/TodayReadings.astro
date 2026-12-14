@@ -1,0 +1,176 @@
+---
+// Contenido de la página /lecturas: las lecturas de la misa de hoy, o el enlace a la fuente oficial.
+import { getTodayReadings } from '@/lib/readings';
+import ReadingsWindow from '@/components/ReadingsWindow.astro';
+
+const { dateLabel, sourceUrl, parts } = await getTodayReadings();
+---
+
+<div class="readings">
+  <header class="readings__header">
+    <h1>Lecturas del {dateLabel}</h1>
+    {parts.length > 0 && (
+      <button class="readings__size" type="button" aria-pressed="false">Agrandar letra</button>
+    )}
+  </header>
+
+  <div class="readings__window"><ReadingsWindow parts={parts} /></div>
+
+  <div class="readings__content">
+    {parts.map((part) => (
+      <section class="reading" id={part.id} aria-labelledby={`${part.id}-titulo`}>
+        <h2 id={`${part.id}-titulo`}>{part.label}</h2>
+        <p class="reading__source">{part.title} <span class="rubric">{part.citation}</span></p>
+        {part.lead && (
+          <p class="reading__lead">{part.id === 'salmo' && <span class="rubric">R. </span>}{part.lead}</p>
+        )}
+        {part.text.map((paragraph) => (
+          <p class="reading__text">{paragraph}{part.id === 'salmo' && <span class="rubric"> R.</span>}</p>
+        ))}
+        {part.closing && <p class="reading__closing">{part.closing}</p>}
+      </section>
+    ))}
+
+    {parts.length > 0 ? (
+      <p class="readings__credit">
+        Textos tomados de <a href={sourceUrl}>Eucaristía Diaria</a>, del Departamento de Liturgia del Arzobispado de Santiago.
+      </p>
+    ) : (
+      <div class="readings__link">
+        <p>Las lecturas de la misa de hoy están en Eucaristía Diaria, la página del Arzobispado de Santiago.</p>
+        <a href={sourceUrl}>Leer en Eucaristía Diaria</a>
+      </div>
+    )}
+  </div>
+</div>
+
+<script>
+  // Tamaño de letra: se recuerda en este navegador.
+  const button = document.querySelector<HTMLButtonElement>('.readings__size');
+  const page = document.querySelector<HTMLElement>('.readings');
+
+  const apply = (large: boolean) => {
+    page?.classList.toggle('is-large', large);
+    button?.setAttribute('aria-pressed', String(large));
+  };
+
+  let saved = false;
+  try { saved = localStorage.getItem('letra-grande') === '1'; } catch { /* sin almacenamiento */ }
+  apply(saved);
+
+  button?.addEventListener('click', () => {
+    const large = button.getAttribute('aria-pressed') !== 'true';
+    apply(large);
+    try { localStorage.setItem('letra-grande', large ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  });
+</script>
+
+<style>
+  .readings {
+    --reading: 1.375rem;
+    --rubric: #b3201c; /* rojo de las rúbricas del leccionario */
+    --navbar: 73px;
+    display: grid;
+    grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    background: var(--c-white);
+    font-family: 'Alegreya', Georgia, serif;
+    font-variant-numeric: lining-nums;
+    color: var(--c-text);
+  }
+
+  .readings.is-large { --reading: 1.75rem; }
+
+  .readings__window { grid-row: 1 / -1; }
+
+  .readings__window > :global(.window) {
+    position: sticky;
+    top: var(--navbar);
+    height: calc(100svh - var(--navbar));
+    min-height: 480px;
+  }
+
+  .readings__header,
+  .readings__content {
+    grid-column: 2;
+    width: 100%;
+    max-width: 800px;
+    padding-inline: clamp(var(--gutter), 6vw, 6rem) var(--gutter);
+  }
+
+  .readings__header { padding-top: clamp(2.5rem, 7vw, 5.5rem); }
+
+  h1 {
+    max-width: 12ch;
+    font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--c-navy);
+    text-wrap: balance;
+  }
+
+  .readings__size {
+    margin-top: var(--space-8);
+    padding: var(--space-3) var(--space-6);
+    font: 600 var(--text-sm) var(--font-body);
+    color: var(--c-navy);
+    background: none;
+    border: 2px solid var(--c-navy);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .readings__size[aria-pressed='true'] { background: var(--c-navy); color: var(--c-white); }
+
+  .reading { padding-top: clamp(3.5rem, 7vw, 5.5rem); scroll-margin-top: calc(var(--navbar) - 1.5rem); }
+
+  .reading h2 { font-size: clamp(2rem, 3.2vw, 2.75rem); font-weight: 800; line-height: 1.1; color: var(--c-navy); }
+  .reading__source { margin-top: var(--space-2); font-size: 1.25rem; color: var(--c-text-muted); }
+  .rubric { color: var(--rubric); }
+
+  .reading__lead {
+    margin-block: var(--space-6);
+    font-size: calc(var(--reading) * 1.2);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--c-navy);
+    text-wrap: pretty;
+  }
+
+  .reading__text { font-size: var(--reading); line-height: 1.6; white-space: pre-line; }
+  .reading__text + .reading__text { margin-top: 0.8em; }
+  .reading__closing { margin-top: var(--space-6); font-size: var(--reading); font-weight: 700; }
+
+  .readings__credit {
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
+    font-size: 1.125rem;
+    color: var(--c-text-muted);
+  }
+
+  .readings__credit a { color: var(--c-navy); text-decoration: underline; text-underline-offset: 3px; }
+
+  .readings__link { padding-block: var(--space-8) var(--space-20); font-size: var(--reading); line-height: 1.5; }
+  .readings__link p { max-width: 32ch; }
+
+  .readings__link a {
+    display: inline-block;
+    margin-top: var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    font: 600 var(--text-base) var(--font-body);
+    color: var(--c-white);
+    background: var(--c-navy);
+    border-radius: var(--radius-sm);
+    transition: background var(--transition);
+  }
+
+  .readings__link a:hover { background: #15407e; }
+
+  @media (max-width: 900px) {
+    .readings { display: block; --reading: 1.3125rem; }
+    .readings__header { padding-bottom: var(--space-10); }
+    .readings__window > :global(.window) { position: static; height: auto; min-height: 0; }
+    .readings__header,
+    .readings__content { padding-inline: var(--gutter); }
+  }
+</style>

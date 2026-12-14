@@ -15,6 +15,11 @@ export async function getOrdered<T>(collection: string): Promise<T[]> {
   return (await fetchRecords<T>(collection, 'perPage=100&sort=order')) ?? [];
 }
 
+/** Primer registro que cumple un filtro de PocketBase. */
+export async function getWhere<T>(collection: string, filter: string): Promise<T | null> {
+  return (await fetchRecords<T>(collection, `perPage=1&filter=${encodeURIComponent(filter)}`))?.[0] ?? null;
+}
+
 async function fetchRecords<T>(collection: string, query: string): Promise<T[] | null> {
   try {
     const res = await fetch(`${PB_URL}/api/collections/${collection}/records?skipTotal=1&${query}`, {

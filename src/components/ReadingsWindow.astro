@@ -1,0 +1,140 @@
+---
+// Vitral de la página de lecturas: cada vidrio lleva a una lectura y se enciende al leerla.
+// Sin lecturas queda como adorno. Los colores salen de los vitrales del logo de la parroquia.
+import type { ReadingPart } from '@/lib/readings';
+
+interface Props { parts: ReadingPart[] }
+const { parts } = Astro.props;
+
+const DARK = ['#0f2f60', '#15407e', '#1b4f98', '#123769'];
+const LIT = ['#ffc61a', '#ffd450', '#ffdf7d', '#ffbd0a'];
+const BRIGHT = '#2f7fe0';
+
+// Cortes de cada columna, en porcentaje del paño. La primera es ancha y deja un vidrio entero al
+// centro, para que ninguna línea cruce el nombre de la lectura.
+const COLUMNS = [
+  { x1: 0, x2: 62, cuts: [-40, 24, 76, 140] },
+  { x1: 62, x2: 83, cuts: [-40, 8, 46, 88, 140] },
+  { x1: 83, x2: 100, cuts: [-40, 30, 66, 140] },
+];
+
+// Trozos de vidrio de un paño (lienzo de 100 × 100). Los cortes suben hacia la derecha, como en el templo.
+function shards(pane: number) {
+  return COLUMNS.flatMap(({ x1, x2, cuts }, col) => {
+    const y = (x: number, cut: number) => cut + (50 - x) * 0.16;
+    return cuts.slice(0, -1).map((cut, row) => {
+      const next = cuts[row + 1];
+      const tone = (pane * 3 + col * 2 + row) % 4;
+      const accent = col > 0 && (row + pane + col) % 3 === 1;
+      return {
+        points: `${x1},${y(x1, cut)} ${x2},${y(x2, cut)} ${x2},${y(x2, next)} ${x1},${y(x1, next)}`,
+        dark: accent ? BRIGHT : DARK[tone],
+        lit: accent ? BRIGHT : LIT[tone],
+      };
+    });
+  });
+}
+
+const panes = parts.length ? parts : Array.from({ length: 4 }, () => null);
+---
+
+<nav class="window" aria-label="Lecturas" aria-hidden={parts.length ? undefined : 'true'}>
+  {panes.map((part, i) => {
+    const Tag = part ? 'a' : 'div';
+    return (
+      <Tag class:list={['pane', !part && i % 2 === 1 && 'is-lit', i === panes.length - 1 && 'pane--last']} href={part ? `#${part.id}` : undefined}>
+        {(['dark', 'lit'] as const).map((tone) => (
+          <svg class={`pane__glass pane__glass--${tone}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {shards(i).map((s) => <polygon points={s.points} fill={s[tone]} />)}
+          </svg>
+        ))}
+        {part && <span class="pane__label">{part.label}</span>}
+      </Tag>
+    );
+  })}
+</nav>
+
+<script>
+  // Enciende el vidrio de la lectura que está a la vista.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.window a')];
+  const light = (id: string) => links.forEach((a) => {
+    if (a.hash === `#${id}`) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  });
+
+  if (links.length) {
+    light(links[0].hash.slice(1));
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && light(e.target.id)),
+      { rootMargin: '-35% 0px -64% 0px' },
+    );
+    links.forEach((a) => {
+      const target = document.getElementById(a.hash.slice(1));
+      if (target) observer.observe(target);
+    });
+  }
+</script>
+
+<style>
+  .window {
+    --slant: 40px;
+    --lead: 7px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0a1a33;
+  }
+
+  .pane {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    padding: var(--slant) var(--space-10);
+    color: var(--c-white);
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+
+  .pane + .pane { margin-top: calc(var(--lead) - var(--slant)); }
+
+  /* El primero y el último llegan hasta el borde de la ventana. */
+  .pane:first-child { margin-top: calc(var(--slant) * -1); }
+  .pane--last { flex: 1.5; margin-bottom: calc(var(--slant) * -1); }
+
+  .pane__glass { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pane__glass polygon { stroke: #0a1a33; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+  .pane__glass--lit { opacity: 0; transition: opacity 600ms ease; }
+
+  .pane[aria-current] .pane__glass--lit,
+  .pane.is-lit .pane__glass--lit { opacity: 1; }
+
+  a.pane:hover .pane__glass--dark { filter: brightness(1.2); }
+
+  .pane__label {
+    position: relative;
+    font-family: 'Alegreya', Georgia, serif;
+    font-size: clamp(1.5rem, 2.2vw, 2.125rem);
+    font-weight: 700;
+    line-height: 1.1;
+    transition: color 600ms ease;
+  }
+
+  .pane[aria-current] .pane__label { color: #0f2f60; }
+
+  /* clip-path recorta el contorno normal: el foco se marca en el texto. */
+  .pane:focus-visible { outline: none; }
+  .pane:focus-visible .pane__label { outline: 3px solid currentColor; outline-offset: 8px; }
+
+  @media (max-width: 900px) {
+    .window { --slant: 20px; --lead: 5px; }
+    .pane { flex: none; height: 96px; padding: var(--slant) var(--gutter); }
+    .pane--last { height: 124px; }
+    .pane:first-child { height: 108px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pane__glass--lit,
+    .pane__label { transition: none; }
+  }
+</style>
