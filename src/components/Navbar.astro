@@ -1,7 +1,11 @@
 ---
+import { hasGallery } from '@/lib/gallery';
+
 const navLinks = [
   { label: 'Inicio', href: '/#inicio' },
   { label: 'Lecturas de hoy', href: '/lecturas' },
+  // Solo aparece cuando hay fotos publicadas.
+  ...((await hasGallery()) ? [{ label: 'Galería', href: '/galeria' }] : []),
 ];
 ---
 

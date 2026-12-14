@@ -1,0 +1,46 @@
+---
+// Una foto de la Galería. Al tocarla se agranda (GalleryViewer); sin JavaScript abre la foto completa.
+import type { Photo } from '@/lib/gallery';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props {
+  photo: Photo;
+  width: number;
+  height: number;
+  /** Ancho que ocupa en pantalla, para que el navegador baje el tamaño justo. */
+  sizes: string;
+  position: string;
+}
+const { photo, width, height, sizes, position } = Astro.props;
+
+const url = (w: number) =>
+  cloudinaryUrl(photo.image, { width: w, height: Math.round((w * height) / width), crop: 'fill', gravity: 'auto', quality: 'auto', format: 'auto' });
+const widths = [400, 800, 1200, 1600].filter((w) => w < width).concat(width);
+---
+
+<a
+  class="photo"
+  href={cloudinaryUrl(photo.image, { width: 2000, height: 2000, crop: 'limit', quality: 'auto', format: 'auto' })}
+  data-photo
+  data-alt={photo.alt}
+  aria-label={`Agrandar ${photo.alt ? `foto: ${photo.alt}` : `la foto ${position}`}`}
+>
+  <img
+    src={url(width)}
+    srcset={widths.map((w) => `${url(w)} ${w}w`).join(', ')}
+    sizes={sizes}
+    alt=""
+    width={width}
+    height={height}
+    loading="lazy"
+  />
+</a>
+
+<style>
+  .photo { position: relative; display: block; height: 100%; cursor: zoom-in; overflow: hidden; background: #123769; }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  /* El contorno va encima de la foto, para que el plomo del vitral no lo tape. */
+  .photo:focus-visible { outline: none; }
+  .photo:focus-visible::after { content: ''; position: absolute; inset: 0; border: 4px solid #ffc61a; }
+</style>

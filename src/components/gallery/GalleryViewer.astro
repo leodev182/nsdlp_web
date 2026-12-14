@@ -1,0 +1,98 @@
+---
+// Visor: muestra en grande la foto que se tocó y permite pasar a las demás de su sección.
+---
+
+<dialog class="viewer" aria-label="Foto ampliada">
+  <figure>
+    <img alt="" />
+    <figcaption></figcaption>
+  </figure>
+  <div class="viewer__bar">
+    <button type="button" data-go="-1">Anterior</button>
+    <button type="button" data-close>Cerrar</button>
+    <button type="button" data-go="1">Siguiente</button>
+  </div>
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('.viewer')!;
+  const img = viewer.querySelector('img')!;
+  const caption = viewer.querySelector('figcaption')!;
+  let photos: HTMLAnchorElement[] = [];
+  let index = 0;
+
+  const show = (i: number) => {
+    index = (i + photos.length) % photos.length;
+    const { href, dataset } = photos[index];
+    // Se vacía antes para no mostrar la foto anterior mientras carga la nueva.
+    img.removeAttribute('src');
+    img.src = href;
+    img.alt = dataset.alt || `Foto ${index + 1} de ${photos.length}`;
+    caption.textContent = dataset.alt ?? '';
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-show]').forEach((section) => {
+    const links = [...section.querySelectorAll<HTMLAnchorElement>('[data-photo]')];
+    links.forEach((link, i) =>
+      link.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        photos = links;
+        show(i);
+        viewer.showModal();
+      }),
+    );
+  });
+
+  viewer.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((button) =>
+    button.addEventListener('click', () => show(index + Number(button.dataset.go))),
+  );
+  viewer.querySelector('[data-close]')!.addEventListener('click', () => viewer.close());
+  // Tocar fuera de la foto también cierra.
+  viewer.addEventListener('click', (event) => {
+    if (event.target === viewer || (event.target as Element).tagName === 'FIGURE') viewer.close();
+  });
+  viewer.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') show(index - 1);
+    if (event.key === 'ArrowRight') show(index + 1);
+  });
+</script>
+
+<style>
+  .viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #0a1a33;
+    color: var(--c-white);
+  }
+
+  .viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+
+  figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; min-height: 0; margin: 0; padding: var(--space-4); }
+  figure img { max-width: 100%; max-height: 100%; min-height: 0; align-self: center; object-fit: contain; }
+  figcaption { max-width: 60ch; padding-top: var(--space-3); font-size: 1.25rem; line-height: 1.4; text-align: center; }
+  figcaption:empty { display: none; }
+
+  .viewer__bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px; }
+
+  .viewer__bar button {
+    min-height: 60px;
+    border: 0;
+    background: #1b4f98;
+    color: var(--c-white);
+    font: 600 var(--text-base) var(--font-body);
+    cursor: pointer;
+  }
+
+  .viewer__bar button:hover { background: #2463b4; }
+  .viewer__bar [data-close] { background: #ffc61a; color: #0f2f60; }
+  .viewer__bar [data-close]:hover { background: #ffd450; }
+  .viewer__bar button:focus-visible { outline: 4px solid var(--c-white); outline-offset: -6px; }
+
+  :global(html:has(.viewer[open])) { overflow: hidden; }
+</style>

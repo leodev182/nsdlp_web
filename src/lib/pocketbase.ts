@@ -11,8 +11,8 @@ export async function getFirst<T>(collection: string): Promise<T | null> {
 }
 
 /** Registros visibles para el público, ordenados por su puesto. Lista vacía si el backend no responde. */
-export async function getOrdered<T>(collection: string): Promise<T[]> {
-  return (await fetchRecords<T>(collection, 'perPage=100&sort=order')) ?? [];
+export async function getOrdered<T>(collection: string, filter = ''): Promise<T[]> {
+  return (await fetchRecords<T>(collection, `perPage=100&sort=order&filter=${encodeURIComponent(filter)}`)) ?? [];
 }
 
 /** Primer registro que cumple un filtro de PocketBase. */

@@ -4,7 +4,9 @@ const cloudName = import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME ?? 'drclnzrwl';
 interface CloudinaryOptions {
   width?: number;
   height?: number;
-  crop?: 'fill' | 'fit' | 'scale' | 'thumb';
+  crop?: 'fill' | 'fit' | 'limit' | 'scale' | 'thumb';
+  /** 'auto' centra el recorte en lo importante (p. ej. las caras). */
+  gravity?: 'auto';
   quality?: number | 'auto';
   format?: 'auto' | 'webp' | 'jpg' | 'png';
 }
@@ -24,6 +26,7 @@ export function cloudinaryUrl(publicId: string, opts: CloudinaryOptions = {}): s
   if (opts.width)   transforms.push(`w_${opts.width}`);
   if (opts.height)  transforms.push(`h_${opts.height}`);
   if (opts.crop)    transforms.push(`c_${opts.crop}`);
+  if (opts.gravity) transforms.push(`g_${opts.gravity}`);
   if (opts.quality) transforms.push(`q_${opts.quality}`);
   if (opts.format)  transforms.push(`f_${opts.format}`);
 

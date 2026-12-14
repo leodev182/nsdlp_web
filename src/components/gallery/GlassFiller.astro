@@ -1,0 +1,36 @@
+---
+// Vidrio de color que completa la última fila cuando las fotos no alcanzan a llenarla.
+interface Props {
+  /** Lugares libres en computador y en celular. */
+  desktop: number;
+  mobile: number;
+}
+const { desktop, mobile } = Astro.props;
+
+const PIECES: [string, string][] = [
+  ['0,0 58,0 58,21 0,30', '#15407e'],
+  ['0,30 58,21 58,64 0,73', '#ffc61a'],
+  ['0,73 58,64 58,100 0,100', '#0f2f60'],
+  ['58,0 100,0 100,38 58,45', '#1b4f98'],
+  ['58,45 100,38 100,70 58,77', '#2f7fe0'],
+  ['58,77 100,70 100,100 58,100', '#ffd450'],
+];
+---
+
+<li class:list={['filler', !desktop && 'no-desktop', !mobile && 'no-mobile']} style={`--d:${desktop || 1};--m:${mobile || 1}`} aria-hidden="true">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    {PIECES.map(([points, fill]) => <polygon points={points} fill={fill} />)}
+  </svg>
+</li>
+
+<style>
+  .filler { position: relative; grid-column: span var(--d); min-height: 80px; }
+  .filler svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .filler polygon { stroke: #0a1a33; stroke-width: 4px; vector-effect: non-scaling-stroke; }
+
+  @media (min-width: 769px) { .no-desktop { display: none; } }
+  @media (max-width: 768px) {
+    .filler { grid-column: span var(--m); }
+    .no-mobile { display: none; }
+  }
+</style>

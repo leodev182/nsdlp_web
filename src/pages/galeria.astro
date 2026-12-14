@@ -1,0 +1,52 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import GalleryBlock from '@/components/gallery/GalleryBlock.astro';
+import GalleryViewer from '@/components/gallery/GalleryViewer.astro';
+import { getGallery } from '@/lib/gallery';
+
+// Misma caché que la portada: lo que se publica en el admin se ve en ≤30 s.
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+
+const sections = await getGallery();
+---
+
+<Layout
+  title="Galería | Parroquia Nuestra Señora de la Paz"
+  description="Fotos de la vida de la Parroquia Nuestra Señora de la Paz, en Ñuñoa."
+>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;700;800&display=swap" />
+  <Navbar />
+  <main class="gallery-page">
+    <div class="container">
+      <h1>Galería</h1>
+      {sections.map((section) => <GalleryBlock section={section} />)}
+      {sections.length === 0 && <p class="gallery-page__empty">Todavía no hay fotos publicadas. Vuelve pronto.</p>}
+    </div>
+  </main>
+  {sections.length > 0 && <GalleryViewer />}
+  <Footer />
+</Layout>
+
+<style>
+  .gallery-page {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem);
+    background: var(--c-white);
+    font-family: 'Alegreya', Georgia, serif;
+    font-variant-numeric: lining-nums;
+  }
+
+  h1 {
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--c-navy);
+  }
+
+  .gallery-page :global(.show) { margin-top: clamp(2.5rem, 5vw, 4rem); }
+  .gallery-page :global(.show ~ .show) { margin-top: clamp(4.5rem, 10vw, 8rem); }
+
+  .gallery-page__empty { margin-top: var(--space-6); min-height: 30vh; font-size: 1.375rem; color: var(--c-text-muted); }
+</style>

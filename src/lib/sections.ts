@@ -55,7 +55,7 @@ const hasContent = (i: SectionItem) => Boolean(i.image || i.title || i.text || i
 
 /** Secciones visibles de la portada, en orden y sin las que aún están vacías. */
 export async function getSections(): Promise<Section[]> {
-  const records = await getOrdered<{ id: string; type: string; content: Raw | null }>('sections');
+  const records = await getOrdered<{ id: string; type: string; content: Raw | null }>('sections', "page.slug='home'");
   return records
     .map(({ id, type, content }): Section => {
       const raw = content ?? {};
