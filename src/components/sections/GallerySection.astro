@@ -1,0 +1,42 @@
+---
+import type { Section } from '@/lib/sections';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props { section: Section; titleId: string }
+const { section: s, titleId } = Astro.props;
+const photos = s.items.filter((i) => i.image);
+---
+
+{s.title && <h2 class="block__title block__title--center" id={titleId}>{s.title}</h2>}
+<ul class="gallery">
+  {photos.map((p) => (
+    <li>
+      <img
+        src={cloudinaryUrl(p.image, { width: 800, height: 600, crop: 'fill', quality: 'auto', format: 'auto' })}
+        alt={p.alt}
+        width="800"
+        height="600"
+        loading="lazy"
+      />
+    </li>
+  ))}
+</ul>
+
+<style>
+  .gallery {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  .gallery li { width: calc((100% - 2 * var(--space-4)) / 3); }
+
+  .gallery img { width: 100%; border-radius: var(--radius-md); }
+
+  @media (max-width: 768px) {
+    .gallery { gap: var(--space-3); }
+    .gallery li { width: calc((100% - var(--space-3)) / 2); }
+  }
+</style>

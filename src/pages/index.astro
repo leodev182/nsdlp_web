@@ -2,7 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Hero from '@/components/Hero.astro';
-import Sacramentos from '@/components/Sacramentos.astro';
+import Sections from '@/components/sections/Sections.astro';
 import Contacto from '@/components/Contacto.astro';
 import Footer from '@/components/Footer.astro';
 
@@ -14,7 +14,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-re
   <Navbar />
   <main>
     <Hero />
-    <Sacramentos />
+    <Sections />
     <Contacto />
   </main>
   <Footer />

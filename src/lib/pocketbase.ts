@@ -7,13 +7,22 @@ const TIMEOUT_MS = 2500;
 
 /** Primer registro de una colección (para colecciones de un único registro, como `hero`). */
 export async function getFirst<T>(collection: string): Promise<T | null> {
+  return (await fetchRecords<T>(collection, 'perPage=1'))?.[0] ?? null;
+}
+
+/** Registros visibles para el público, ordenados por su puesto. Lista vacía si el backend no responde. */
+export async function getOrdered<T>(collection: string): Promise<T[]> {
+  return (await fetchRecords<T>(collection, 'perPage=100&sort=order')) ?? [];
+}
+
+async function fetchRecords<T>(collection: string, query: string): Promise<T[] | null> {
   try {
-    const res = await fetch(`${PB_URL}/api/collections/${collection}/records?perPage=1&skipTotal=1`, {
+    const res = await fetch(`${PB_URL}/api/collections/${collection}/records?skipTotal=1&${query}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return (data.items?.[0] as T) ?? null;
+    return (data.items as T[]) ?? null;
   } catch {
     return null;
   }

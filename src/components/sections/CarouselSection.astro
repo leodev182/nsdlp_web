@@ -1,0 +1,97 @@
+---
+import type { Section } from '@/lib/sections';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props { section: Section; titleId: string }
+const { section: s, titleId } = Astro.props;
+const photos = s.items.filter((i) => i.image);
+---
+
+{s.title && <h2 class="block__title block__title--center" id={titleId}>{s.title}</h2>}
+<div class="carousel" data-carousel>
+  {/* Se desliza con el dedo, con el teclado o con los botones; sin movimiento automático. */}
+  <ul class="carousel__track" tabindex="0" aria-label={`Fotos${s.title ? `: ${s.title}` : ''}`}>
+    {photos.map((p) => (
+      <li>
+        <img
+          src={cloudinaryUrl(p.image, { width: 1400, crop: 'fit', quality: 'auto', format: 'auto' })}
+          alt={p.alt}
+          loading="lazy"
+        />
+      </li>
+    ))}
+  </ul>
+  {photos.length > 1 && (
+    <div class="carousel__nav">
+      <button type="button" data-step="-1" aria-label="Foto anterior">‹</button>
+      <span data-count aria-live="polite">1 de {photos.length}</span>
+      <button type="button" data-step="1" aria-label="Foto siguiente">›</button>
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const track = root.querySelector('ul')!;
+    const count = root.querySelector('[data-count]');
+    const total = track.children.length;
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        // Da la vuelta al llegar a un extremo.
+        const next = (current() + Number(btn.dataset.step) + total) % total;
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollTo({ left: next * track.clientWidth, behavior: calm ? 'instant' : 'smooth' });
+      })
+    );
+
+    track.addEventListener('scroll', () => {
+      const text = `${current() + 1} de ${total}`;
+      if (count && count.textContent !== text) count.textContent = text;
+    }, { passive: true });
+  });
+</script>
+
+<style>
+  .carousel { max-width: 960px; margin-inline: auto; }
+
+  .carousel__track {
+    list-style: none;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius-lg);
+    background: var(--c-navy-dark);
+  }
+
+  .carousel__track::-webkit-scrollbar { display: none; }
+  .carousel__track li { flex: 0 0 100%; aspect-ratio: 16 / 10; scroll-snap-align: start; scroll-snap-stop: always; }
+  /* Se ve la foto completa, aunque sea vertical. */
+  .carousel__track img { width: 100%; height: 100%; object-fit: contain; }
+
+  .carousel__nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    margin-top: var(--space-4);
+    color: var(--c-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .carousel__nav button {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--c-navy);
+    color: var(--c-white);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .carousel__nav button:hover { background: var(--c-navy-dark); }
+</style>

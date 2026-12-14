@@ -1,0 +1,49 @@
+---
+import type { Section } from '@/lib/sections';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props { section: Section; titleId: string }
+const { section: s, titleId } = Astro.props;
+const hasImage = s.type === 'texto_imagen' && s.image;
+const hasBody = s.title || s.text || s.button;
+---
+
+<div class:list={['text', hasImage && hasBody && 'text--image', s.imageSide === 'left' && 'text--left']}>
+  {hasBody && (
+    <div class="text__body">
+      {s.title && <h2 class="block__title" id={titleId}>{s.title}</h2>}
+      {s.text && <div class="block__text" set:html={s.text} />}
+      {s.button && <a class="block__btn" href={s.button.href}>{s.button.label}</a>}
+    </div>
+  )}
+  {hasImage && (
+    <img
+      class="text__img"
+      src={cloudinaryUrl(s.image, { width: 1200, height: 900, crop: 'fill', quality: 'auto', format: 'auto' })}
+      alt={s.alt}
+      width="1200"
+      height="900"
+      loading="lazy"
+    />
+  )}
+</div>
+
+<style>
+  .text { max-width: 760px; margin-inline: auto; }
+  .text__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); min-width: 0; }
+  .text__img { width: 100%; border-radius: var(--radius-lg); }
+
+  .text--image {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+    align-items: center;
+  }
+
+  .text--left .text__img { order: -1; }
+
+  @media (max-width: 768px) {
+    .text--image { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  }
+</style>

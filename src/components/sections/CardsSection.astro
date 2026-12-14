@@ -1,0 +1,84 @@
+---
+import type { Section } from '@/lib/sections';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+
+interface Props { section: Section; titleId: string }
+const { section: s, titleId } = Astro.props;
+const horizontal = s.type === 'tarjetas_horizontales';
+---
+
+{s.title && <h2 class="block__title block__title--center" id={titleId}>{s.title}</h2>}
+<ul class:list={['cards', horizontal ? 'cards--h' : 'cards--v']}>
+  {s.items.map((c) => (
+    <li class="card">
+      {c.image && (
+        <img
+          class="card__img"
+          src={cloudinaryUrl(c.image, { width: 800, height: 600, crop: 'fill', quality: 'auto', format: 'auto' })}
+          alt=""
+          width="800"
+          height="600"
+          loading="lazy"
+        />
+      )}
+      {(c.title || c.text || c.button) && (
+        <div class="card__body">
+          {c.title && <h3 class="card__title">{c.title}</h3>}
+          {c.text && <div class="block__text card__text" set:html={c.text} />}
+          {c.button && <a class="block__btn" href={c.button.href}>{c.button.label}</a>}
+        </div>
+      )}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .cards { list-style: none; display: flex; gap: var(--space-6); }
+
+  .card {
+    min-width: 0;
+    display: flex;
+    background: var(--c-white);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card__img { object-fit: cover; }
+
+  .card__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-6);
+  }
+
+  .card__title { font-family: var(--font-heading); font-size: var(--text-xl); line-height: 1.25; color: var(--c-navy); overflow-wrap: anywhere; }
+  .card__text { font-size: var(--text-sm); width: 100%; }
+
+  /* Verticales: imagen arriba, hasta 3 por fila y centradas si sobran. */
+  .cards--v { flex-wrap: wrap; justify-content: center; }
+  .cards--v .card { flex-direction: column; width: calc((100% - 2 * var(--space-6)) / 3); }
+  .cards--v .card__img { width: 100%; aspect-ratio: 4 / 3; }
+  .cards--v .block__btn { margin-top: auto; }
+
+  /* Horizontales: imagen al lado, una bajo otra. */
+  .cards--h { flex-direction: column; max-width: 920px; margin-inline: auto; }
+  .cards--h .card__img { width: 36%; height: auto; min-height: 220px; }
+  .cards--h .card__body { justify-content: center; padding: var(--space-8); }
+
+  @media (max-width: 900px) {
+    .cards--v .card { width: calc((100% - var(--space-6)) / 2); }
+  }
+
+  @media (max-width: 600px) {
+    .cards--v .card { width: 100%; }
+    .cards--h .card { flex-direction: column; }
+    .cards--h .card__img { width: 100%; min-height: 0; aspect-ratio: 4 / 3; }
+    .cards--h .card__body { padding: var(--space-6); }
+  }
+</style>

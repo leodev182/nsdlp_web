@@ -1,0 +1,71 @@
+---
+// Secciones creadas en el admin, en su orden. Cada tipo tiene su componente; un tipo desconocido se omite.
+import { getSections } from '@/lib/sections';
+import TextSection from './TextSection.astro';
+import CardsSection from './CardsSection.astro';
+import GallerySection from './GallerySection.astro';
+import CarouselSection from './CarouselSection.astro';
+
+const components: Record<string, typeof TextSection> = {
+  texto: TextSection,
+  texto_imagen: TextSection,
+  tarjetas_verticales: CardsSection,
+  tarjetas_horizontales: CardsSection,
+  galeria: GallerySection,
+  carrusel: CarouselSection,
+};
+
+const sections = (await getSections()).filter((s) => components[s.type]);
+---
+
+{sections.map((section) => {
+  const Component = components[section.type];
+  const titleId = `titulo-${section.id}`;
+  return (
+    <section class="block" aria-labelledby={section.title ? titleId : undefined}>
+      <div class="container">
+        <Component section={section} titleId={titleId} />
+      </div>
+    </section>
+  );
+})}
+
+<style is:global>
+  .block { padding-block: var(--space-20); background: var(--c-cream); }
+  .block:nth-of-type(odd) { background: var(--c-white); }
+
+  .block__title {
+    font-family: var(--font-heading);
+    font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+    color: var(--c-navy);
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .block__title--center { text-align: center; margin-bottom: var(--space-12); }
+
+  .block__text { color: var(--c-text-muted); line-height: 1.7; overflow-wrap: anywhere; }
+  .block__text p:empty { display: none; }
+  .block__text > * + * { margin-top: var(--space-4); }
+  .block__text :is(ul, ol) { padding-left: var(--space-6); }
+  .block__text a { color: var(--c-navy); text-decoration: underline; text-decoration-color: var(--c-gold); text-underline-offset: 3px; }
+
+  .block__btn {
+    display: inline-block;
+    padding: var(--space-3) var(--space-6);
+    background: var(--c-navy);
+    color: var(--c-white);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    transition: background var(--transition);
+  }
+
+  .block__btn:hover { background: var(--c-navy-dark); }
+
+  @media (max-width: 640px) {
+    .block { padding-block: var(--space-12); }
+    .block__title--center { margin-bottom: var(--space-8); }
+  }
+</style>
