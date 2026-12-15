@@ -12,6 +12,11 @@ interface Section {
   /** Título mientras no tenga contenido. */
   name: string;
 }
+interface Group {
+  id: string;
+  name: string;
+  sections: Section[];
+}
 interface Props {
   /** Nombre de la página, en la pestaña del navegador. */
   name: string;
@@ -20,52 +25,63 @@ interface Props {
   slug?: string;
   /** Textos de la página, si lleva varios: cada uno queda en #slug. */
   sections?: Section[];
-  /** Con varios textos, muestra el nombre de la página arriba de todos. */
-  showName?: boolean;
+  /** Textos agrupados bajo un título fijo; el nombre de la página va arriba de todos. */
+  groups?: Group[];
 }
-const { name, description, slug = '', sections = [{ slug, name }], showName = false } = Astro.props;
+const { name, description, slug = '', sections = [{ slug, name }], groups } = Astro.props;
 
-const several = sections.length > 1;
-const Title = several ? 'h2' : 'h1';
-const articles = await Promise.all(sections.map(async (section) => ({ ...section, article: await getArticle(section.slug) })));
-const hasPhotos = articles.some(({ article }) => article && (article.cover || article.blocks.some((b) => typeof b !== 'string')));
-// Con varios textos, los subtítulos bajan un nivel: cuelgan del título de su sección.
-const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>$1</h3>') : html);
+const several = Boolean(groups) || sections.length > 1;
+const Title = groups ? 'h3' : several ? 'h2' : 'h1';
+const parts = await Promise.all(
+  (groups ?? [{ id: undefined, name: '', sections }]).map(async (group) => ({
+    ...group,
+    articles: await Promise.all(group.sections.map(async (section) => ({ ...section, article: await getArticle(section.slug) }))),
+  })),
+);
+const hasPhotos = parts.flatMap((part) => part.articles).some(({ article }) => article && (article.cover || article.blocks.some((b) => typeof b !== 'string')));
+// Con varios textos, los subtítulos bajan de nivel: cuelgan del título de su sección.
+const Sub = groups ? 'h4' : several ? 'h3' : 'h2';
+const nest = (html: string) => html.replace(/^<h2>(.*)<\/h2>$/, `<${Sub}>$1</${Sub}>`);
 ---
 
 <Layout title={`${name} | Parroquia Nuestra Señora de la Paz`} description={description}>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400;1,700&display=swap" />
   <Navbar />
-  <main class:list={['article', { 'article--named': showName }]}>
-    {several && (showName ? <div class="container"><h1 class="article__title">{name}</h1></div> : <h1 class="article__page-name">{name}</h1>)}
-    {articles.map(({ slug, name, article }) => (
-      <article class="container" id={several ? slug : undefined} data-show>
-        <Title class="article__title">{article?.title ?? name}</Title>
+  <main class:list={['article', { 'article--grouped': groups }]}>
+    {several && (groups ? <div class="container"><h1 class="article__title">{name}</h1></div> : <h1 class="article__page-name">{name}</h1>)}
+    {parts.map(({ id, name: group, articles }) => (
+      <section class="article__group" id={id}>
+        {groups && <h2 class="container article__group-name">{group}</h2>}
+        {articles.map(({ slug, name, article }, i) => (
+          <article class="container" id={several ? slug : undefined} data-show>
+            <Title class="article__title">{article?.title ?? name}</Title>
 
-        {article?.cover && (
-          <figure class="article__cover">
-            <div><GalleryPhoto photo={article.cover} width={2000} height={1000} sizes="(max-width: 1200px) 100vw, 1200px" position="de portada" /></div>
-            {article.cover.text && <figcaption>{article.cover.text}</figcaption>}
-          </figure>
-        )}
-
-        {article ? (
-          <div class="article__text">
-            {article.blocks.map((block) =>
-              typeof block === 'string' ? (
-                <Fragment set:html={nest(block)} />
-              ) : (
-                <figure>
-                  <div><GalleryPhoto photo={block} width={1000} height={Math.round(1000 / block.ratio)} whole sizes="(max-width: 1100px) 100vw, 380px" position="del texto" /></div>
-                  {block.text && <figcaption>{block.text}</figcaption>}
-                </figure>
-              ),
+            {article?.cover && (
+              <figure class="article__cover">
+                <div><GalleryPhoto photo={article.cover} width={2000} height={1000} sizes="(max-width: 1200px) 100vw, 1200px" position="de portada" /></div>
+                {article.cover.text && <figcaption>{article.cover.text}</figcaption>}
+              </figure>
             )}
-          </div>
-        ) : (
-          <p class="article__empty">Estamos escribiendo esta {several ? 'sección' : 'página'}. Vuelve pronto.</p>
-        )}
-      </article>
+
+            {article ? (
+              <div class:list={['article__text', { 'article__text--capital': !groups || i === 0 }]}>
+                {article.blocks.map((block) =>
+                  typeof block === 'string' ? (
+                    <Fragment set:html={nest(block)} />
+                  ) : (
+                    <figure>
+                      <div><GalleryPhoto photo={block} width={1000} height={Math.round(1000 / block.ratio)} whole sizes="(max-width: 1100px) 100vw, 380px" position="del texto" /></div>
+                      {block.text && <figcaption>{block.text}</figcaption>}
+                    </figure>
+                  ),
+                )}
+              </div>
+            ) : (
+              <p class="article__empty">Estamos escribiendo esta {several ? 'sección' : 'página'}. Vuelve pronto.</p>
+            )}
+          </article>
+        ))}
+      </section>
     ))}
   </main>
   {hasPhotos && <GalleryViewer />}
@@ -84,8 +100,9 @@ const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>
   /* Solo para lectores de pantalla: a la vista, cada sección ya lleva su título. */
   .article__page-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  .article > article + article { margin-top: clamp(4rem, 9vw, 7rem); }
-  .article > article { scroll-margin-top: 2rem; }
+  .article__group > article + article { margin-top: clamp(4rem, 9vw, 7rem); }
+  .article__group,
+  .article__group > article { scroll-margin-top: 2rem; }
 
   .article__title {
     max-width: 16ch;
@@ -98,10 +115,14 @@ const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>
     text-wrap: balance;
   }
 
-  /* Con el nombre de la página a la vista, los títulos de las secciones van más chicos. */
-  .article--named > article { margin-top: clamp(3rem, 6vw, 5rem); }
-  .article--named > article .article__title { font-size: clamp(2.25rem, 5vw, 3.5rem); }
-  .article--named .article__empty { min-height: 0; }
+  /* Textos agrupados: una línea de plomo abre cada grupo, y los títulos de los textos van más chicos. */
+  .article--grouped .article__group { margin-top: clamp(3.5rem, 8vw, 6rem); }
+  .article__group-name { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; color: var(--c-navy); text-wrap: balance; }
+  .article__group-name::before { content: ''; display: block; height: 5px; margin-bottom: var(--space-6); background: var(--lead); }
+  .article--grouped .article__group > article { margin-top: clamp(2.25rem, 4vw, 3.25rem); }
+  .article--grouped article .article__title { max-width: none; font-size: clamp(1.75rem, 3.2vw, 2.25rem); line-height: 1.15; letter-spacing: 0; color: #15407e; }
+  .article--grouped .article__text { margin-top: var(--space-4); }
+  .article--grouped .article__empty { min-height: 0; margin-top: var(--space-3); }
 
   /* El plomo del vitral enmarca las fotos, como en la Galería. */
   figure > div { border: 5px solid var(--lead); }
@@ -127,12 +148,12 @@ const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>
   .article__text :global(li + li) { margin-top: 0.5em; }
   .article__text :global(li::marker) { color: #b3201c; font-weight: 700; }
   .article__text :global(a) { color: #15407e; text-decoration: underline; text-underline-offset: 0.15em; }
-  .article__text :global(:is(h2, h3)) { margin-top: 1.6em; font-size: 1.35em; font-weight: 800; line-height: 1.2; color: var(--c-navy); }
-  .article__text :global(:is(h2, h3) + *) { margin-top: 0.4em; }
+  .article__text :global(:is(h2, h3, h4)) { margin-top: 1.6em; font-size: 1.35em; font-weight: 800; line-height: 1.2; color: var(--c-navy); }
+  .article__text :global(:is(h2, h3, h4) + *) { margin-top: 0.4em; }
   .article__text > :global(:first-child) { margin-top: 0; }
 
   /* Letra capital: un vidrio del vitral con la inicial, como en los libros de oración antiguos. */
-  .article__text > :global(p:first-of-type::first-letter) {
+  .article__text--capital > :global(p:first-of-type::first-letter) {
     float: left;
     margin: 0.07em 0.14em 0 0;
     padding: 0.07em 0.16em 0.1em;

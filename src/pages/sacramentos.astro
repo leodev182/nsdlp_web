@@ -7,12 +7,32 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-re
 
 <ArticlePage
   name="Sacramentos"
-  description="Bautismo, confirmación, matrimonio y penitencia en la Parroquia Nuestra Señora de la Paz, en Ñuñoa."
-  showName
-  sections={[
-    { slug: 'bautismo', name: 'Bautismo' },
-    { slug: 'confirmacion', name: 'Confirmación' },
-    { slug: 'matrimonio', name: 'Matrimonio' },
-    { slug: 'penitencia', name: 'Penitencia' },
+  description="Los siete sacramentos en la Parroquia Nuestra Señora de la Paz, en Ñuñoa."
+  groups={[
+    {
+      id: 'iniciacion-cristiana',
+      name: 'Iniciación cristiana',
+      sections: [
+        { slug: 'bautismo', name: 'Bautismo' },
+        { slug: 'confirmacion', name: 'Confirmación' },
+        { slug: 'eucaristia', name: 'Eucaristía' },
+      ],
+    },
+    {
+      id: 'curacion',
+      name: 'Curación',
+      sections: [
+        { slug: 'penitencia', name: 'Penitencia o Reconciliación (Confesión)' },
+        { slug: 'uncion-de-los-enfermos', name: 'Unción de los enfermos' },
+      ],
+    },
+    {
+      id: 'servicio',
+      name: 'Al servicio de la comunión y la misión',
+      sections: [
+        { slug: 'orden-sacerdotal', name: 'Orden sacerdotal' },
+        { slug: 'matrimonio', name: 'Matrimonio' },
+      ],
+    },
   ]}
 />
