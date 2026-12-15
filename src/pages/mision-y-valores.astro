@@ -1,0 +1,8 @@
+---
+import ArticlePage from '@/components/ArticlePage.astro';
+
+// Misma caché que la portada: lo que se publica en el admin se ve en ≤30 s.
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+---
+
+<ArticlePage slug="mision-y-valores" name="Misión y valores" description="Misión y valores de la Parroquia Nuestra Señora de la Paz, en Ñuñoa." />

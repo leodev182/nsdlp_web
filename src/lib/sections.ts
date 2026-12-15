@@ -23,7 +23,7 @@ type Raw = Record<string, unknown>;
 
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-function cleanHtml(value: unknown): string {
+export function cleanHtml(value: unknown): string {
   const html = sanitizeHtml(str(value), {
     allowedTags: ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'a'],
     allowedAttributes: { a: ['href'] },

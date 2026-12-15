@@ -1,0 +1,132 @@
+---
+// Página de texto con fotos, de estilo editorial: Historia y Misión y valores.
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import GalleryPhoto from '@/components/gallery/GalleryPhoto.astro';
+import GalleryViewer from '@/components/gallery/GalleryViewer.astro';
+import { getArticle } from '@/lib/article';
+
+interface Props {
+  slug: string;
+  /** Nombre de la página mientras no tenga contenido, y en la pestaña del navegador. */
+  name: string;
+  description: string;
+}
+const { slug, name, description } = Astro.props;
+
+const article = await getArticle(slug);
+const hasPhotos = Boolean(article && (article.cover || article.blocks.some((b) => typeof b !== 'string')));
+---
+
+<Layout title={`${name} | Parroquia Nuestra Señora de la Paz`} description={description}>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400;1,700&display=swap" />
+  <Navbar />
+  <main class="article">
+    <article class="container" data-show>
+      <h1>{article?.title ?? name}</h1>
+
+      {article?.cover && (
+        <figure class="article__cover">
+          <div><GalleryPhoto photo={article.cover} width={2000} height={1000} sizes="(max-width: 1200px) 100vw, 1200px" position="de portada" /></div>
+          {article.cover.text && <figcaption>{article.cover.text}</figcaption>}
+        </figure>
+      )}
+
+      {article ? (
+        <div class="article__text">
+          {article.blocks.map((block) =>
+            typeof block === 'string' ? (
+              <Fragment set:html={block} />
+            ) : (
+              <figure>
+                <div><GalleryPhoto photo={block} width={1000} height={Math.round(1000 / block.ratio)} whole sizes="(max-width: 1100px) 100vw, 380px" position="del texto" /></div>
+                {block.text && <figcaption>{block.text}</figcaption>}
+              </figure>
+            ),
+          )}
+        </div>
+      ) : (
+        <p class="article__empty">Estamos escribiendo esta página. Vuelve pronto.</p>
+      )}
+    </article>
+  </main>
+  {hasPhotos && <GalleryViewer />}
+  <Footer />
+</Layout>
+
+<style>
+  .article {
+    --lead: #0a1a33;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem);
+    background: var(--c-white);
+    font-family: 'Alegreya', Georgia, serif;
+    font-variant-numeric: lining-nums;
+  }
+
+  h1 {
+    max-width: 16ch;
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--c-navy);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  /* El plomo del vitral enmarca las fotos, como en la Galería. */
+  figure > div { border: 5px solid var(--lead); }
+  figcaption { margin-top: var(--space-3); font-size: 1.125rem; font-style: italic; line-height: 1.4; color: var(--c-text-muted); }
+
+  .article__cover { margin-top: clamp(2rem, 4vw, 3rem); }
+  .article__cover > div { aspect-ratio: 2 / 1; }
+
+  .article__text {
+    display: flow-root;
+    max-width: 41rem;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    font-size: clamp(1.3125rem, 1.2rem + 0.4vw, 1.5rem);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+
+  .article__text :global(p + p),
+  .article__text :global(:is(ul, ol)),
+  .article__text :global(:is(ul, ol) + p),
+  .article__text :global(figure + p) { margin-top: 1.1em; }
+  .article__text :global(:is(ul, ol)) { padding-left: 1.3em; }
+  .article__text :global(li + li) { margin-top: 0.5em; }
+  .article__text :global(li::marker) { color: #b3201c; font-weight: 700; }
+  .article__text :global(a) { color: #15407e; text-decoration: underline; text-underline-offset: 0.15em; }
+  .article__text :global(h2) { margin-top: 1.6em; font-size: 1.35em; font-weight: 800; line-height: 1.2; color: var(--c-navy); }
+  .article__text :global(h2 + *) { margin-top: 0.4em; }
+  .article__text > :global(:first-child) { margin-top: 0; }
+
+  /* Letra capital: un vidrio del vitral con la inicial, como en los libros de oración antiguos. */
+  .article__text > :global(p:first-of-type::first-letter) {
+    float: left;
+    margin: 0.07em 0.14em 0 0;
+    padding: 0.07em 0.16em 0.1em;
+    border: 4px solid var(--lead);
+    background: linear-gradient(168deg, #2f7fe0 0 30%, #0a1a33 30% 32.5%, #15407e 32.5% 72%, #0a1a33 72% 74.5%, #1b4f98 74.5%);
+    color: #ffd450;
+    font-size: 4.1em;
+    font-weight: 800;
+    line-height: 0.82;
+  }
+
+  .article__empty { margin-top: var(--space-6); min-height: 30vh; font-size: 1.375rem; color: var(--c-text-muted); }
+
+  .article__text figure { margin-block: 2rem; }
+
+  /* Con espacio, las fotos van en el margen, al lado del párrafo que acompañan. */
+  @media (min-width: 1100px) {
+    .article__text figure {
+      float: right;
+      clear: right;
+      width: 23rem;
+      margin: 0.4rem -26.5rem 2.5rem 0;
+    }
+  }
+</style>
