@@ -1,15 +1,26 @@
 ---
 const year = new Date().getFullYear();
 
-// Solo páginas que existen: se agregan aquí a medida que se publiquen.
-const links = [
-  { label: 'Inicio', href: '/#inicio' },
-  { label: 'Lecturas de hoy', href: '/lecturas' },
-  { label: 'Galería', href: '/galeria' },
-  { label: 'Historia', href: '/historia' },
-  { label: 'Misión y valores', href: '/mision-y-valores' },
-  { label: 'Contacto', href: '/#contacto' },
+const cols = [
+  {
+    title: 'LA PARROQUIA',
+    links: ['Historia', 'Misión y Valores', 'Párroco', 'Equipo pastoral'],
+  },
+  {
+    title: 'SACRAMENTOS',
+    links: ['Bautismo', 'Confirmación', 'Matrimonio', 'Penitencia'],
+  },
+  {
+    title: 'COMUNIDAD',
+    links: ['Noticias', 'Eventos', 'Grupos parroquiales', 'Catequesis'],
+  },
 ];
+
+// Páginas ya publicadas; el resto de los enlaces espera la suya.
+const pages: Record<string, string> = {
+  'Historia': '/historia',
+  'Misión y Valores': '/mision-y-valores',
+};
 ---
 
 <footer class="footer" role="contentinfo">
@@ -24,17 +35,27 @@ const links = [
     </div>
 
     <nav class="footer__cols" aria-label="Pie de página">
-      <ul class="footer__links">
-        {links.map(({ label, href }) => (
-          <li><a {href} class="footer__col-link">{label}</a></li>
-        ))}
-      </ul>
+      {cols.map(col => (
+        <div class="footer__col">
+          <p class="footer__col-title">{col.title}</p>
+          <ul>
+            {col.links.map(link => (
+              <li><a href={pages[link] ?? '#'} class="footer__col-link">{link}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   </div>
 
   <div class="footer__bottom">
     <div class="container footer__bottom-inner">
       <p class="footer__copy">&copy; {year} Parroquia Nuestra Señora de la Paz · Todos los derechos reservados</p>
+      <div class="footer__legal">
+        <a href="#">Política de Privacidad</a>
+        <span aria-hidden="true">·</span>
+        <a href="#">Términos de Uso</a>
+      </div>
     </div>
   </div>
 </footer>
@@ -97,11 +118,21 @@ const links = [
     flex-wrap: wrap;
   }
 
-  .footer__links {
+  .footer__col { min-width: 120px; }
+
+  .footer__col-title {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--c-gold);
+    margin-bottom: var(--space-4);
+  }
+
+  .footer__col ul {
     list-style: none;
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-8);
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .footer__col-link {
@@ -130,9 +161,24 @@ const links = [
     color: rgba(255,255,255,0.35);
   }
 
+  .footer__legal {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--text-xs);
+  }
+
+  .footer__legal a {
+    color: rgba(255,255,255,0.35);
+    transition: color var(--transition);
+  }
+
+  .footer__legal a:hover { color: rgba(255,255,255,0.7); }
+
+  .footer__legal span { color: rgba(255,255,255,0.2); }
+
   @media (max-width: 640px) {
     .footer__cols { justify-content: flex-start; }
-    .footer__links { flex-direction: column; }
     .footer__bottom-inner { flex-direction: column; align-items: flex-start; }
   }
 </style>
