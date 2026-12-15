@@ -1,5 +1,5 @@
 ---
-// Página de texto con fotos, de estilo editorial: Historia, Misión y valores, Párroco y equipo pastoral.
+// Página de texto con fotos, de estilo editorial: Historia, Misión y valores, Párroco y equipo pastoral, Sacramentos.
 import Layout from '@/layouts/Layout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
@@ -20,8 +20,10 @@ interface Props {
   slug?: string;
   /** Textos de la página, si lleva varios: cada uno queda en #slug. */
   sections?: Section[];
+  /** Con varios textos, muestra el nombre de la página arriba de todos. */
+  showName?: boolean;
 }
-const { name, description, slug = '', sections = [{ slug, name }] } = Astro.props;
+const { name, description, slug = '', sections = [{ slug, name }], showName = false } = Astro.props;
 
 const several = sections.length > 1;
 const Title = several ? 'h2' : 'h1';
@@ -34,8 +36,8 @@ const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>
 <Layout title={`${name} | Parroquia Nuestra Señora de la Paz`} description={description}>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400;1,700&display=swap" />
   <Navbar />
-  <main class="article">
-    {several && <h1 class="article__page-name">{name}</h1>}
+  <main class:list={['article', { 'article--named': showName }]}>
+    {several && (showName ? <div class="container"><h1 class="article__title">{name}</h1></div> : <h1 class="article__page-name">{name}</h1>)}
     {articles.map(({ slug, name, article }) => (
       <article class="container" id={several ? slug : undefined} data-show>
         <Title class="article__title">{article?.title ?? name}</Title>
@@ -95,6 +97,11 @@ const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>
     overflow-wrap: break-word;
     text-wrap: balance;
   }
+
+  /* Con el nombre de la página a la vista, los títulos de las secciones van más chicos. */
+  .article--named > article { margin-top: clamp(3rem, 6vw, 5rem); }
+  .article--named > article .article__title { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+  .article--named .article__empty { min-height: 0; }
 
   /* El plomo del vitral enmarca las fotos, como en la Galería. */
   figure > div { border: 5px solid var(--lead); }

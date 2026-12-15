@@ -1,0 +1,18 @@
+---
+import ArticlePage from '@/components/ArticlePage.astro';
+
+// Misma caché que la portada: lo que se publica en el admin se ve en ≤30 s.
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+---
+
+<ArticlePage
+  name="Sacramentos"
+  description="Bautismo, confirmación, matrimonio y penitencia en la Parroquia Nuestra Señora de la Paz, en Ñuñoa."
+  showName
+  sections={[
+    { slug: 'bautismo', name: 'Bautismo' },
+    { slug: 'confirmacion', name: 'Confirmación' },
+    { slug: 'matrimonio', name: 'Matrimonio' },
+    { slug: 'penitencia', name: 'Penitencia' },
+  ]}
+/>
