@@ -1,5 +1,5 @@
 ---
-// Página de texto con fotos, de estilo editorial: Historia y Misión y valores.
+// Página de texto con fotos, de estilo editorial: Historia, Misión y valores, Párroco y equipo pastoral.
 import Layout from '@/layouts/Layout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
@@ -7,49 +7,64 @@ import GalleryPhoto from '@/components/gallery/GalleryPhoto.astro';
 import GalleryViewer from '@/components/gallery/GalleryViewer.astro';
 import { getArticle } from '@/lib/article';
 
-interface Props {
+interface Section {
   slug: string;
-  /** Nombre de la página mientras no tenga contenido, y en la pestaña del navegador. */
+  /** Título mientras no tenga contenido. */
+  name: string;
+}
+interface Props {
+  /** Nombre de la página, en la pestaña del navegador. */
   name: string;
   description: string;
+  /** Texto de la página, si lleva uno solo. */
+  slug?: string;
+  /** Textos de la página, si lleva varios: cada uno queda en #slug. */
+  sections?: Section[];
 }
-const { slug, name, description } = Astro.props;
+const { name, description, slug = '', sections = [{ slug, name }] } = Astro.props;
 
-const article = await getArticle(slug);
-const hasPhotos = Boolean(article && (article.cover || article.blocks.some((b) => typeof b !== 'string')));
+const several = sections.length > 1;
+const Title = several ? 'h2' : 'h1';
+const articles = await Promise.all(sections.map(async (section) => ({ ...section, article: await getArticle(section.slug) })));
+const hasPhotos = articles.some(({ article }) => article && (article.cover || article.blocks.some((b) => typeof b !== 'string')));
+// Con varios textos, los subtítulos bajan un nivel: cuelgan del título de su sección.
+const nest = (html: string) => (several ? html.replace(/^<h2>(.*)<\/h2>$/, '<h3>$1</h3>') : html);
 ---
 
 <Layout title={`${name} | Parroquia Nuestra Señora de la Paz`} description={description}>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;0,800;1,400;1,700&display=swap" />
   <Navbar />
   <main class="article">
-    <article class="container" data-show>
-      <h1>{article?.title ?? name}</h1>
+    {several && <h1 class="article__page-name">{name}</h1>}
+    {articles.map(({ slug, name, article }) => (
+      <article class="container" id={several ? slug : undefined} data-show>
+        <Title class="article__title">{article?.title ?? name}</Title>
 
-      {article?.cover && (
-        <figure class="article__cover">
-          <div><GalleryPhoto photo={article.cover} width={2000} height={1000} sizes="(max-width: 1200px) 100vw, 1200px" position="de portada" /></div>
-          {article.cover.text && <figcaption>{article.cover.text}</figcaption>}
-        </figure>
-      )}
+        {article?.cover && (
+          <figure class="article__cover">
+            <div><GalleryPhoto photo={article.cover} width={2000} height={1000} sizes="(max-width: 1200px) 100vw, 1200px" position="de portada" /></div>
+            {article.cover.text && <figcaption>{article.cover.text}</figcaption>}
+          </figure>
+        )}
 
-      {article ? (
-        <div class="article__text">
-          {article.blocks.map((block) =>
-            typeof block === 'string' ? (
-              <Fragment set:html={block} />
-            ) : (
-              <figure>
-                <div><GalleryPhoto photo={block} width={1000} height={Math.round(1000 / block.ratio)} whole sizes="(max-width: 1100px) 100vw, 380px" position="del texto" /></div>
-                {block.text && <figcaption>{block.text}</figcaption>}
-              </figure>
-            ),
-          )}
-        </div>
-      ) : (
-        <p class="article__empty">Estamos escribiendo esta página. Vuelve pronto.</p>
-      )}
-    </article>
+        {article ? (
+          <div class="article__text">
+            {article.blocks.map((block) =>
+              typeof block === 'string' ? (
+                <Fragment set:html={nest(block)} />
+              ) : (
+                <figure>
+                  <div><GalleryPhoto photo={block} width={1000} height={Math.round(1000 / block.ratio)} whole sizes="(max-width: 1100px) 100vw, 380px" position="del texto" /></div>
+                  {block.text && <figcaption>{block.text}</figcaption>}
+                </figure>
+              ),
+            )}
+          </div>
+        ) : (
+          <p class="article__empty">Estamos escribiendo esta {several ? 'sección' : 'página'}. Vuelve pronto.</p>
+        )}
+      </article>
+    ))}
   </main>
   {hasPhotos && <GalleryViewer />}
   <Footer />
@@ -64,7 +79,13 @@ const hasPhotos = Boolean(article && (article.cover || article.blocks.some((b) =
     font-variant-numeric: lining-nums;
   }
 
-  h1 {
+  /* Solo para lectores de pantalla: a la vista, cada sección ya lleva su título. */
+  .article__page-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .article > article + article { margin-top: clamp(4rem, 9vw, 7rem); }
+  .article > article { scroll-margin-top: 2rem; }
+
+  .article__title {
     max-width: 16ch;
     font-size: clamp(3rem, 8vw, 6rem);
     font-weight: 800;
@@ -99,8 +120,8 @@ const hasPhotos = Boolean(article && (article.cover || article.blocks.some((b) =
   .article__text :global(li + li) { margin-top: 0.5em; }
   .article__text :global(li::marker) { color: #b3201c; font-weight: 700; }
   .article__text :global(a) { color: #15407e; text-decoration: underline; text-underline-offset: 0.15em; }
-  .article__text :global(h2) { margin-top: 1.6em; font-size: 1.35em; font-weight: 800; line-height: 1.2; color: var(--c-navy); }
-  .article__text :global(h2 + *) { margin-top: 0.4em; }
+  .article__text :global(:is(h2, h3)) { margin-top: 1.6em; font-size: 1.35em; font-weight: 800; line-height: 1.2; color: var(--c-navy); }
+  .article__text :global(:is(h2, h3) + *) { margin-top: 0.4em; }
   .article__text > :global(:first-child) { margin-top: 0; }
 
   /* Letra capital: un vidrio del vitral con la inicial, como en los libros de oración antiguos. */
